@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Approvals — Daily Sale Record Book{% endblock %}
+{% block page_title %}Pending Approvals{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>Pending Approvals</h1>
+  <span class="badge badge-pending" style="font-size:14px;">{{ pending|length }} pending</span>
+</div>
+
+{% if pending %}
+<div class="card">
+  <div class="card-body" style="padding:0;">
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th>#</th><th>Date</th><th>Staff</th><th>Customer</th>
+          <th>Items</th><th>Total</th><th>Notes</th><th>Actions</th>
+        </tr></thead>
+        <tbody>
+        {% for sale in pending %}
+        <tr>
+          <td><a href="{{ url_for('sale_detail', sale_id=sale.id) }}">#{{ sale.id }}</a></td>
+          <td>{{ sale.sale_date.strftime('%d %b %Y') }}</td>
+          <td>{{ sale.user.full_name }}</td>
+          <td>{{ sale.customer_name or '—' }}</td>
+          <td>{{ sale.item_count }}</td>
+          <td><strong>{{ "{:,.2f}".format(sale.total) }}</strong></td>
+          <td style="max-width:160px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+            {{ sale.notes or '—' }}
+          </td>
+          <td>
+            <form method="POST" action="{{ url_for('sale_approve', sale_id=sale.id) }}" style="display:inline;">
+              <button name="action" value="approve" class="btn btn-xs btn-success">✅ Approve</button>
+              <button name="action" value="reject"  class="btn btn-xs btn-danger">✕ Reject</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% else %}
+<div class="card">
+  <div class="empty-state">
+    <div class="empty-icon">✅</div>
+    <p>All caught up! No pending approvals.</p>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

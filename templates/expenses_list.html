@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}Expenses — Daily Sale Record Book{% endblock %}
+{% block page_title %}Expenses{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>Expense Records</h1>
+  <div class="actions">
+    {% if current_user.is_supervisor %}
+    <a href="{{ url_for('import_data', type='expenses') }}" class="btn btn-outline">📥 Import Excel</a>
+    {% endif %}
+    <a href="{{ url_for('expense_new') }}" class="btn btn-primary">💸 New Expense</a>
+  </div>
+</div>
+
+<!-- Filters -->
+<form method="GET" class="filter-bar">
+  <div class="form-group">
+    <label>From Date</label>
+    <input type="date" name="date_from" value="{{ date_from }}"/>
+  </div>
+  <div class="form-group">
+    <label>To Date</label>
+    <input type="date" name="date_to" value="{{ date_to }}"/>
+  </div>
+  <div class="form-group">
+    <label>Category</label>
+    <input type="text" name="category" value="{{ category }}" placeholder="e.g. Rent"/>
+  </div>
+  <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+  <a href="{{ url_for('expenses_list') }}" class="btn btn-outline btn-sm">Clear</a>
+</form>
+
+<div class="card">
+  <div class="card-body" style="padding:0;">
+    {% if expenses.items %}
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th>Date</th>
+          {% if current_user.is_supervisor %}<th>Staff</th>{% endif %}
+          <th>Category</th>
+          <th>Description</th>
+          <th>Amount</th>
+          <th>Method</th>
+          <th>Actions</th>
+        </tr></thead>
+        <tbody>
+        {% for exp in expenses.items %}
+        <tr>
+          <td>{{ exp.expense_date.strftime('%d %b %Y') }}</td>
+          {% if current_user.is_supervisor %}<td>{{ exp.user.full_name }}</td>{% endif %}
+          <td><span class="badge badge-info">{{ exp.category }}</span></td>
+          <td>{{ exp.description }}</td>
+          <td><strong>{{ "{:,.2f}".format(exp.amount) }}</strong></td>
+          <td>{{ exp.payment_method }}</td>
+          <td>
+            <form id="del-exp-{{ exp.id }}" method="POST" action="{{ url_for('expense_delete', exp_id=exp.id) }}" style="display:inline;">
+              <button type="button" class="btn btn-xs btn-danger" onclick="confirmDelete('del-exp-{{ exp.id }}')">Delete</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Pagination -->
+    <div style="padding:14px 16px;">
+      <div class="pagination">
+        {% if expenses.has_prev %}
+          <a href="{{ url_for('expenses_list', page=expenses.prev_num, date_from=date_from, date_to=date_to, category=category) }}">&laquo; Prev</a>
+        {% endif %}
+        {% for p in expenses.iter_pages() %}
+          {% if p %}
+            <a href="{{ url_for('expenses_list', page=p, date_from=date_from, date_to=date_to, category=category) }}"
+               class="{{ 'active' if p == expenses.page }}">{{ p }}</a>
+          {% else %}<span>…</span>{% endif %}
+        {% endfor %}
+        {% if expenses.has_next %}
+          <a href="{{ url_for('expenses_list', page=expenses.next_num, date_from=date_from, date_to=date_to, category=category) }}">Next &raquo;</a>
+        {% endif %}
+      </div>
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <div class="empty-icon">💸</div>
+      <p>No expense records found.</p>
+      <a href="{{ url_for('expense_new') }}" class="btn btn-primary mt-4">Add First Expense</a>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

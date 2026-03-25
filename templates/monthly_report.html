@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block title %}Monthly Report — Daily Sale Record Book{% endblock %}
+{% block page_title %}Monthly Report{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>Monthly Report — {{ month_name }}</h1>
+  <div class="actions">
+    <a href="{{ url_for('export_monthly_pdf', year=year, month=month) }}" class="btn btn-danger">📄 Export PDF</a>
+    <a href="{{ url_for('export_sales_excel', year=year, month=month) }}" class="btn btn-success">📊 Export Excel</a>
+    <button onclick="printPage()" class="btn btn-outline">🖨 Print</button>
+  </div>
+</div>
+
+<!-- Month Selector -->
+<form method="GET" class="filter-bar" style="margin-bottom:20px;">
+  <div class="form-group">
+    <label>Month</label>
+    <select name="month">
+      {% for m in months %}
+      <option value="{{ m.value }}" {% if m.value == month %}selected{% endif %}>{{ m.name }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="form-group">
+    <label>Year</label>
+    <select name="year">
+      {% for y in years %}
+      <option value="{{ y }}" {% if y == year %}selected{% endif %}>{{ y }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <button type="submit" class="btn btn-primary btn-sm">Apply</button>
+</form>
+
+<!-- Summary Stats -->
+<div class="stats-grid" style="margin-bottom:20px;">
+  <div class="stat-card primary">
+    <div class="stat-icon">💰</div>
+    <div class="stat-label">Total Revenue</div>
+    <div class="stat-value">{{ "{:,.0f}".format(total_revenue) }}</div>
+  </div>
+  <div class="stat-card success">
+    <div class="stat-icon">🧾</div>
+    <div class="stat-label">Total Sales</div>
+    <div class="stat-value">{{ total_count }}</div>
+  </div>
+  <div class="stat-card warning">
+    <div class="stat-icon">✅</div>
+    <div class="stat-label">Approved Sales</div>
+    <div class="stat-value">{{ approved_count }}</div>
+  </div>
+  <div class="stat-card info">
+    <div class="stat-icon">⏱</div>
+    <div class="stat-label">Total Hours Worked</div>
+    <div class="stat-value">{{ total_hours }}h</div>
+  </div>
+</div>
+
+<!-- Daily Breakdown -->
+<div class="card" style="margin-bottom:20px;">
+  <div class="card-header"><h3>Daily Sales Breakdown</h3></div>
+  <div class="card-body" style="padding:0;">
+    {% if daily_summary %}
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th>Date</th><th>Sales Count</th><th>Revenue</th><th>Approved</th><th>Pending</th>
+        </tr></thead>
+        <tbody>
+        {% for day in daily_summary %}
+        <tr>
+          <td>{{ day.date.strftime('%d %B %Y (%A)') }}</td>
+          <td>{{ day.count }}</td>
+          <td><strong>{{ "{:,.2f}".format(day.revenue) }}</strong></td>
+          <td><span class="badge badge-approved">{{ day.approved }}</span></td>
+          <td>{% if day.pending > 0 %}<span class="badge badge-pending">{{ day.pending }}</span>{% else %}—{% endif %}</td>
+        </tr>
+        {% endfor %}
+        <tr class="total-row">
+          <td><strong>TOTAL</strong></td>
+          <td><strong>{{ total_count }}</strong></td>
+          <td><strong>{{ "{:,.2f}".format(total_revenue) }}</strong></td>
+          <td><strong>{{ approved_count }}</strong></td>
+          <td><strong>{{ total_count - approved_count }}</strong></td>
+        </tr>
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state"><p>No sales data for {{ month_name }}.</p></div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Work Reports Summary -->
+<div class="card">
+  <div class="card-header">
+    <h3>Work Reports Summary</h3>
+    <a href="{{ url_for('export_work_reports_excel', year=year, month=month) }}" class="btn btn-sm btn-outline">📥 Export</a>
+  </div>
+  <div class="card-body" style="padding:0;">
+    {% if work_reports_month %}
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th>Date</th>
+          {% if current_user.is_supervisor %}<th>Staff</th>{% endif %}
+          <th>Hours</th><th>Tasks Done</th><th>Status</th>
+        </tr></thead>
+        <tbody>
+        {% for r in work_reports_month %}
+        <tr>
+          <td>{{ r.report_date.strftime('%d %b') }}</td>
+          {% if current_user.is_supervisor %}<td>{{ r.user.full_name }}</td>{% endif %}
+          <td>{{ r.hours_worked }}h</td>
+          <td style="max-width:300px;font-size:12px;">{{ r.tasks_done[:100] }}{% if r.tasks_done|length > 100 %}…{% endif %}</td>
+          <td><span class="badge badge-{{ r.status }}">{{ r.status }}</span></td>
+        </tr>
+        {% endfor %}
+        <tr class="total-row">
+          <td colspan="{{ 4 if current_user.is_supervisor else 3 }}"><strong>Total Hours</strong></td>
+          <td><strong>{{ total_hours }}h</strong></td>
+        </tr>
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state"><p>No work reports for {{ month_name }}.</p></div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% block title %}Sales Records{% endblock %}
+{% block page_title %}Sales Records{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>Sales Records</h1>
+  <div class="actions">
+    {% if current_user.is_supervisor %}
+    <a href="{{ url_for('import_data', type='sales') }}" class="btn btn-outline">📥 Import Excel</a>
+    {% endif %}
+    <a href="{{ url_for('sale_new') }}" class="btn btn-primary">➕ New Sale</a>
+  </div>
+</div>
+
+<!-- Filters -->
+<form method="GET" class="filter-bar">
+  <div class="form-group">
+    <label>From Date</label>
+    <input type="date" name="date_from" value="{{ date_from }}"/>
+  </div>
+  <div class="form-group">
+    <label>To Date</label>
+    <input type="date" name="date_to" value="{{ date_to }}"/>
+  </div>
+  <div class="form-group">
+    <label>Status</label>
+    <select name="status">
+      <option value="">All</option>
+      <option value="pending"  {% if status=='pending'  %}selected{% endif %}>Pending</option>
+      <option value="approved" {% if status=='approved' %}selected{% endif %}>Approved</option>
+      <option value="rejected" {% if status=='rejected' %}selected{% endif %}>Rejected</option>
+    </select>
+  </div>
+  <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+  <a href="{{ url_for('sales_list') }}" class="btn btn-outline btn-sm">Clear</a>
+</form>
+
+<div class="card">
+  <div class="card-body" style="padding:0;">
+    {% if sales.items %}
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th>#</th>
+          <th>Date</th>
+          <th>Item</th>
+          <th>Customer</th>
+          <th>Qty</th>
+          <th>Unit Price</th>
+          <th>Amount</th>
+          <th>Ordinary</th>
+          <th>Balance</th>
+          <th>Source</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr></thead>
+        <tbody>
+        {% for sale in sales.items %}
+        <tr>
+          <td>{{ sale.id }}</td>
+          <td>{{ sale.sale_date.strftime('%d %b %Y') }}</td>
+          <td>{{ sale.item_name }}</td>
+          <td>{{ sale.customer_name or '—' }}</td>
+          <td>{{ sale.quantity }}</td>
+          <td>{{ "{:,.2f}".format(sale.unit_price) }}</td>
+          <td><strong>{{ "{:,.2f}".format(sale.amount) }}</strong></td>
+          <td>{{ "{:,.2f}".format(sale.ordinary_amount) }}</td>
+          <td style="color: {{ 'var(--success)' if sale.balance >= 0 else 'var(--danger)' }}">
+            <strong>{{ "{:,.2f}".format(sale.balance) }}</strong>
+          </td>
+          <td><span class="badge badge-info">{{ sale.supplied_source }}</span></td>
+          <td><span class="badge badge-{{ sale.status }}">{{ sale.status }}</span></td>
+          <td>
+            <a href="{{ url_for('sale_detail', sale_id=sale.id) }}" class="btn btn-xs btn-outline">View</a>
+            {% if current_user.is_supervisor or sale.user_id == current_user.id %}
+            <a href="{{ url_for('sale_edit', sale_id=sale.id) }}" class="btn btn-xs btn-outline">Edit</a>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Pagination -->
+    <div style="padding:14px 16px;">
+      <div class="pagination">
+        {% if sales.has_prev %}
+          <a href="{{ url_for('sales_list', page=sales.prev_num, date_from=date_from, date_to=date_to, status=status) }}">&laquo; Prev</a>
+        {% endif %}
+        {% for p in sales.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+          {% if p %}
+            <a href="{{ url_for('sales_list', page=p, date_from=date_from, date_to=date_to, status=status) }}"
+               class="{{ 'active' if p == sales.page }}">{{ p }}</a>
+          {% else %}
+            <span>…</span>
+          {% endif %}
+        {% endfor %}
+        {% if sales.has_next %}
+          <a href="{{ url_for('sales_list', page=sales.next_num, date_from=date_from, date_to=date_to, status=status) }}">Next &raquo;</a>
+        {% endif %}
+      </div>
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <div class="empty-icon">🧾</div>
+      <p>No sales records found.</p>
+      <a href="{{ url_for('sale_new') }}" class="btn btn-primary mt-4">Add First Sale</a>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

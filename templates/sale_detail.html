@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}Sale #{{ sale.id }} — Daily Sale Record Book{% endblock %}
+{% block page_title %}Sale Detail{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>Sale Record #{{ sale.id }}</h1>
+  <div class="actions">
+    {% if current_user.is_supervisor or sale.user_id == current_user.id %}
+    <a href="{{ url_for('sale_edit', sale_id=sale.id) }}" class="btn btn-outline">✏️ Edit</a>
+    <form id="del-form-{{ sale.id }}" method="POST" action="{{ url_for('sale_delete', sale_id=sale.id) }}" style="display:inline;">
+      <button type="button" class="btn btn-danger btn-sm" onclick="confirmDelete('del-form-{{ sale.id }}')">🗑 Delete</button>
+    </form>
+    {% endif %}
+    <button onclick="printPage()" class="btn btn-outline">🖨 Print</button>
+    <a href="{{ url_for('sales_list') }}" class="btn btn-outline">← Back</a>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header"><h3>Sale Information</h3></div>
+    <div class="card-body">
+      <table style="width:100%;font-size:13px;">
+        <tr><td style="color:var(--text-muted);padding:6px 0;width:40%;">Sale ID</td><td><strong>#{{ sale.id }}</strong></td></tr>
+        <tr><td style="color:var(--text-muted);padding:6px 0;">Date</td><td>{{ sale.sale_date.strftime('%d %B %Y') }}</td></tr>
+        <tr><td style="color:var(--text-muted);padding:6px 0;">Staff</td><td>{{ sale.user.full_name }}</td></tr>
+        <tr><td style="color:var(--text-muted);padding:6px 0;">Customer</td><td>{{ sale.customer_name or '—' }}</td></tr>
+        <tr><td style="color:var(--text-muted);padding:6px 0;">Item / Service</td><td><strong>{{ sale.item_name }}</strong></td></tr>
+        <tr><td style="color:var(--text-muted);padding:6px 0;">Supplied Source</td><td><span class="badge badge-info">{{ sale.supplied_source }}</span></td></tr>
+        <tr><td style="color:var(--text-muted);padding:6px 0;">Status</td><td><span class="badge badge-{{ sale.status }}">{{ sale.status|upper }}</span></td></tr>
+        {% if sale.approved_at %}
+        <tr><td style="color:var(--text-muted);padding:6px 0;">Approved By</td><td>{{ sale.approver.full_name }}</td></tr>
+        <tr><td style="color:var(--text-muted);padding:6px 0;">Approved At</td><td>{{ sale.approved_at.strftime('%d %b %Y %H:%M') }}</td></tr>
+        {% endif %}
+        <tr><td style="color:var(--text-muted);padding:6px 0;">Notes</td><td>{{ sale.notes or '—' }}</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h3>Financial Summary</h3></div>
+    <div class="card-body">
+      <table style="width:100%;font-size:14px;">
+        <tr>
+          <td style="padding:8px 0;color:var(--text-muted);">Quantity</td>
+          <td style="text-align:right;">{{ sale.quantity }}</td>
+        </tr>
+        <tr>
+          <td style="padding:8px 0;color:var(--text-muted);">Unit Price</td>
+          <td style="text-align:right;">{{ "{:,.2f}".format(sale.unit_price) }}</td>
+        </tr>
+        <tr>
+          <td style="padding:8px 0;color:var(--text-muted);">Origin Price (Cost)</td>
+          <td style="text-align:right;">{{ "{:,.2f}".format(sale.origin_price) }}</td>
+        </tr>
+        <hr class="divider"/>
+        <tr>
+          <td style="padding:8px 0;color:var(--text-muted);">Amount</td>
+          <td style="text-align:right;">{{ "{:,.2f}".format(sale.amount) }}</td>
+        </tr>
+        <tr>
+          <td style="padding:8px 0;color:var(--text-muted);">Ordinary Amount</td>
+          <td style="text-align:right;">{{ "{:,.2f}".format(sale.ordinary_amount) }}</td>
+        </tr>
+        <tr>
+          <td style="padding:8px 0;color:var(--text-muted);">Discount</td>
+          <td style="text-align:right;color:var(--danger);">- {{ "{:,.2f}".format(sale.discount) }}</td>
+        </tr>
+        <tr style="border-top:2px solid var(--border);">
+          <td style="padding:12px 0;font-size:18px;font-weight:700;">Balance (Profit)</td>
+          <td style="text-align:right;font-size:22px;font-weight:700;color: {{ 'var(--success)' if sale.balance >= 0 else 'var(--danger)' }};">
+            {{ "{:,.2f}".format(sale.balance) }}
+          </td>
+        </tr>
+      </table>
+    </div>
+  </div>
+</div>
+
+{% if current_user.is_supervisor and sale.status == 'pending' %}
+<div class="card mt-4">
+  <div class="card-header"><h3>Approval Actions</h3></div>
+  <div class="card-body">
+    <div style="display:flex;gap:10px;">
+      <form action="{{ url_for('sale_approve', sale_id=sale.id) }}" method="POST" style="flex:1;">
+        <button type="submit" class="btn btn-success" style="width:100%;">Approve Sale</button>
+      </form>
+      <form action="{{ url_for('sale_reject', sale_id=sale.id) }}" method="POST" style="flex:1;">
+        <button type="submit" class="btn btn-danger" style="width:100%;">Reject Sale</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

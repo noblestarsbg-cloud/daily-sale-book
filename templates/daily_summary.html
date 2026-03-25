@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}Daily Summary — Daily Sale Record Book{% endblock %}
+{% block page_title %}Daily Summary{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>Daily Summary</h1>
+  <div class="actions">
+    <button onclick="printPage()" class="btn btn-outline">🖨 Print</button>
+    <a href="{{ url_for('sale_new') }}" class="btn btn-primary">➕ New Sale</a>
+  </div>
+</div>
+
+<!-- Date Picker -->
+<form method="GET" class="filter-bar" style="margin-bottom:20px;">
+  <div class="form-group">
+    <label>Date</label>
+    <input type="date" name="date" value="{{ target_date_str }}"/>
+  </div>
+  <button type="submit" class="btn btn-primary btn-sm">View</button>
+  <a href="{{ url_for('daily_summary') }}" class="btn btn-outline btn-sm">Today</a>
+</form>
+
+<!-- Stats -->
+<div class="stats-grid" style="margin-bottom:20px;">
+  <div class="stat-card primary">
+    <div class="stat-icon">📅</div>
+    <div class="stat-label">Date</div>
+    <div class="stat-value" style="font-size:16px;">{{ target_date.strftime('%d %b %Y') }}</div>
+  </div>
+  <div class="stat-card success">
+    <div class="stat-icon">💰</div>
+    <div class="stat-label">Total Revenue</div>
+    <div class="stat-value">{{ "{:,.0f}".format(total_revenue) }}</div>
+  </div>
+  <div class="stat-card info">
+    <div class="stat-icon">🧾</div>
+    <div class="stat-label">Sales Count</div>
+    <div class="stat-value">{{ total_count }}</div>
+  </div>
+</div>
+
+<div class="grid-2">
+  <!-- Sales List -->
+  <div class="card">
+    <div class="card-header"><h3>Sales Records</h3></div>
+    <div class="card-body" style="padding:0;">
+      {% if records %}
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th>#</th>
+            {% if current_user.is_supervisor %}<th>Staff</th>{% endif %}
+            <th>Customer</th><th>Total</th><th>Status</th>
+          </tr></thead>
+          <tbody>
+          {% for sale in records %}
+          <tr>
+            <td><a href="{{ url_for('sale_detail', sale_id=sale.id) }}">#{{ sale.id }}</a></td>
+            {% if current_user.is_supervisor %}<td>{{ sale.user.full_name }}</td>{% endif %}
+            <td>{{ sale.customer_name or '—' }}</td>
+            <td><strong>{{ "{:,.2f}".format(sale.total) }}</strong></td>
+            <td><span class="badge badge-{{ sale.status }}">{{ sale.status }}</span></td>
+          </tr>
+          {% endfor %}
+          <tr class="total-row">
+            <td colspan="{{ 4 if current_user.is_supervisor else 3 }}"><strong>Total</strong></td>
+            <td><strong>{{ "{:,.2f}".format(total_revenue) }}</strong></td>
+            <td></td>
+          </tr>
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="empty-state">
+        <div class="empty-icon">🧾</div>
+        <p>No sales on {{ target_date.strftime('%d %B %Y') }}.</p>
+        <a href="{{ url_for('sale_new') }}" class="btn btn-primary mt-4">Add Sale</a>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Product Breakdown -->
+  <div class="card">
+    <div class="card-header"><h3>Product Breakdown</h3></div>
+    <div class="card-body" style="padding:0;">
+      {% if prod_breakdown %}
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Product</th><th>Qty</th><th>Revenue</th></tr></thead>
+          <tbody>
+          {% for name, data in prod_breakdown %}
+          <tr>
+            <td>{{ name }}</td>
+            <td>{{ data.qty }}</td>
+            <td><strong>{{ "{:,.2f}".format(data.revenue) }}</strong></td>
+          </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="empty-state"><p>No product data for this date.</p></div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

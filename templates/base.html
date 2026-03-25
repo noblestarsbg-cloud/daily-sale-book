@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>{% block title %}Daily Sale Record Book{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+{% if current_user.is_authenticated %}
+<div class="app-shell">
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-icon">📊</div>
+      <div class="brand-text">
+        <span class="brand-title">SaleBook</span>
+        <span class="brand-sub">Record System</span>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Main</div>
+      <a href="{{ url_for('dashboard') }}" class="nav-item {% if request.endpoint == 'dashboard' %}active{% endif %}">
+        <span class="nav-icon">🏠</span><span>Dashboard</span>
+      </a>
+      <a href="{{ url_for('daily_summary') }}" class="nav-item {% if request.endpoint == 'daily_summary' %}active{% endif %}">
+        <span class="nav-icon">📋</span><span>Daily Summary</span>
+      </a>
+
+      <div class="nav-section-label">Sales & Expenses</div>
+      <a href="{{ url_for('sales_list') }}" class="nav-item {% if request.endpoint in ['sales_list','sale_detail','sale_edit'] %}active{% endif %}">
+        <span class="nav-icon">💰</span><span>Sales Records</span>
+      </a>
+      <a href="{{ url_for('expenses_list') }}" class="nav-item {% if 'expense' in request.endpoint %}active{% endif %}">
+        <span class="nav-icon">💸</span><span>Expenses</span>
+      </a>
+      <a href="{{ url_for('cash_book') }}" class="nav-item {% if 'cash' in request.endpoint %}active{% endif %}">
+        <span class="nav-icon">🏦</span><span>Cash Book</span>
+      </a>
+
+      <div class="nav-section-label">Reports</div>
+      <a href="{{ url_for('work_reports') }}" class="nav-item {% if 'work_report' in request.endpoint %}active{% endif %}">
+        <span class="nav-icon">📝</span><span>Work Reports</span>
+      </a>
+      <a href="{{ url_for('analytics') }}" class="nav-item {% if request.endpoint == 'analytics' %}active{% endif %}">
+        <span class="nav-icon">📈</span><span>Analytics</span>
+      </a>
+      <a href="{{ url_for('monthly_report') }}" class="nav-item {% if request.endpoint == 'monthly_report' %}active{% endif %}">
+        <span class="nav-icon">📅</span><span>Monthly Report</span>
+      </a>
+
+      {% if current_user.is_supervisor %}
+      <div class="nav-section-label">Admin</div>
+      <a href="{{ url_for('import_data') }}" class="nav-item {% if request.endpoint == 'import_data' %}active{% endif %}">
+        <span class="nav-icon">📥</span><span>Import Data</span>
+      </a>
+      <a href="{{ url_for('approvals') }}" class="nav-item {% if request.endpoint == 'approvals' %}active{% endif %}">
+        <span class="nav-icon">✅</span><span>Approvals</span>
+      </a>
+      <a href="{{ url_for('products') }}" class="nav-item {% if 'product' in request.endpoint %}active{% endif %}">
+        <span class="nav-icon">📦</span><span>Products</span>
+      </a>
+      <a href="{{ url_for('users_list') }}" class="nav-item {% if 'user' in request.endpoint %}active{% endif %}">
+        <span class="nav-icon">👥</span><span>Users</span>
+      </a>
+      {% endif %}
+    </nav>
+
+    <div class="sidebar-footer">
+      <a href="{{ url_for('profile') }}" class="nav-item {% if request.endpoint == 'profile' %}active{% endif %}">
+        <span class="nav-icon">👤</span><span>{{ current_user.full_name[:16] }}</span>
+      </a>
+      <a href="{{ url_for('logout') }}" class="nav-item logout">
+        <span class="nav-icon">🚪</span><span>Logout</span>
+      </a>
+    </div>
+  </aside>
+
+  <!-- Main content -->
+  <div class="main-content">
+    <header class="topbar">
+      <button class="sidebar-toggle" onclick="document.getElementById('sidebar').classList.toggle('collapsed')">☰</button>
+      <div class="topbar-title">{% block page_title %}{% endblock %}</div>
+      <div class="topbar-right">
+        <span class="badge-role {% if current_user.is_supervisor %}supervisor{% else %}staff{% endif %}">
+          {{ current_user.role|title }}
+        </span>
+        <span class="topbar-user">{{ current_user.full_name }}</span>
+      </div>
+    </header>
+
+    <div class="content-area">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          {% for category, message in messages %}
+            <div class="alert alert-{{ category }}">{{ message }}</div>
+          {% endfor %}
+        {% endif %}
+      {% endwith %}
+
+      {% block content %}{% endblock %}
+    </div>
+  </div>
+</div>
+{% else %}
+  {% block auth_content %}{% endblock %}
+{% endif %}
+
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

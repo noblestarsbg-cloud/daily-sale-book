@@ -1,0 +1,197 @@
+{% extends "base.html" %}
+{% block title %}Analytics — Daily Sale Record Book{% endblock %}
+{% block page_title %}Analytics{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>Sales Analytics</h1>
+  <div class="actions">
+    <a href="{{ url_for('export_sales_excel', year=year, month=month) }}" class="btn btn-outline">📥 Export Excel</a>
+  </div>
+</div>
+
+<!-- Month/Year Selector -->
+<form method="GET" class="filter-bar" style="margin-bottom:20px;">
+  <div class="form-group">
+    <label>Month</label>
+    <select name="month">
+      {% for m in months %}
+      <option value="{{ m.value }}" {% if m.value == month %}selected{% endif %}>{{ m.name }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="form-group">
+    <label>Year</label>
+    <select name="year">
+      {% for y in years %}
+      <option value="{{ y }}" {% if y == year %}selected{% endif %}>{{ y }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <button type="submit" class="btn btn-primary btn-sm">Apply</button>
+</form>
+
+<!-- Summary Stats -->
+<div class="stats-grid" style="margin-bottom:20px;">
+  <div class="stat-card primary">
+    <div class="stat-icon">💰</div>
+    <div class="stat-label">Monthly Revenue</div>
+    <div class="stat-value">{{ "{:,.0f}".format(monthly_revenue) }}</div>
+  </div>
+  <div class="stat-card success">
+    <div class="stat-icon">🧾</div>
+    <div class="stat-label">Total Sales</div>
+    <div class="stat-value">{{ monthly_count }}</div>
+  </div>
+  <div class="stat-card info">
+    <div class="stat-icon">📊</div>
+    <div class="stat-label">Avg per Sale</div>
+    <div class="stat-value">{{ "{:,.0f}".format(monthly_revenue / monthly_count if monthly_count else 0) }}</div>
+  </div>
+</div>
+
+<!-- Daily Revenue Chart -->
+<div class="card" style="margin-bottom:20px;">
+  <div class="card-header"><h3>Daily Revenue — {{ year }}/{{ "%02d"|format(month) }}</h3></div>
+  <div class="card-body">
+    <div class="chart-container" style="height:260px;">
+      <canvas id="dailyRevenueChart"></canvas>
+    </div>
+  </div>
+</div>
+
+<div class="grid-2" style="margin-bottom:20px;">
+  <!-- Category Pie -->
+  <div class="card">
+    <div class="card-header"><h3>Revenue by Category</h3></div>
+    <div class="card-body">
+      <div class="chart-container" style="height:240px;">
+        <canvas id="catChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Daily Count Chart -->
+  <div class="card">
+    <div class="card-header"><h3>Daily Sales Count</h3></div>
+    <div class="card-body">
+      <div class="chart-container" style="height:240px;">
+        <canvas id="countChart"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Top Products -->
+<div class="card" style="margin-bottom:20px;">
+  <div class="card-header"><h3>Top 10 Products</h3></div>
+  <div class="card-body" style="padding:0;">
+    {% if top_products %}
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>#</th><th>Product</th><th>Qty Sold</th><th>Revenue</th></tr></thead>
+        <tbody>
+        {% for p in top_products %}
+        <tr>
+          <td>{{ loop.index }}</td>
+          <td>{{ p.product_name }}</td>
+          <td>{{ p.qty }}</td>
+          <td><strong>{{ "{:,.2f}".format(p.revenue) }}</strong></td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state"><p>No product data for this period.</p></div>
+    {% endif %}
+  </div>
+</div>
+
+{% if current_user.is_supervisor and staff_perf %}
+<!-- Staff Performance -->
+<div class="card">
+  <div class="card-header"><h3>Staff Performance</h3></div>
+  <div class="card-body" style="padding:0;">
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Staff</th><th>Sales Count</th><th>Revenue</th></tr></thead>
+        <tbody>
+        {% for s in staff_perf %}
+        <tr>
+          <td>{{ s.full_name }}</td>
+          <td>{{ s.sales_count }}</td>
+          <td><strong>{{ "{:,.2f}".format(s.revenue or 0) }}</strong></td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Daily Revenue Bar Chart
+new Chart(document.getElementById('dailyRevenueChart'), {
+  type: 'bar',
+  data: {
+    labels: {{ daily_labels|safe }},
+    datasets: [{
+      label: 'Revenue',
+      data: {{ daily_revenues|safe }},
+      backgroundColor: 'rgba(26,86,219,0.7)',
+      borderRadius: 4,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: { y: { beginAtZero: true }, x: { grid: { display: false } } }
+  }
+});
+
+// Category Doughnut
+const catLabels = {{ cat_labels|safe }};
+const catRevs   = {{ cat_revenues|safe }};
+if (catLabels.length > 0) {
+  new Chart(document.getElementById('catChart'), {
+    type: 'doughnut',
+    data: {
+      labels: catLabels,
+      datasets: [{ data: catRevs,
+        backgroundColor: ['#1a56db','#0e9f6e','#d97706','#e02424','#0694a2','#7c3aed','#db2777'],
+        borderWidth: 2, borderColor: '#fff'
+      }]
+    },
+    options: { responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: 'bottom', labels: { font: { size: 11 } } } }
+    }
+  });
+} else {
+  document.getElementById('catChart').parentElement.innerHTML = '<div class="empty-state"><p>No category data.</p></div>';
+}
+
+// Daily Count Line Chart
+new Chart(document.getElementById('countChart'), {
+  type: 'line',
+  data: {
+    labels: {{ daily_labels|safe }},
+    datasets: [{
+      label: 'Sales Count',
+      data: {{ daily_counts|safe }},
+      borderColor: '#0e9f6e',
+      backgroundColor: 'rgba(14,159,110,0.1)',
+      fill: true, tension: 0.3, pointRadius: 3,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } }, x: { grid: { display: false } } }
+  }
+});
+</script>
+{% endblock %}

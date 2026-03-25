@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit' if product else 'New' }} Product — Daily Sale Record Book{% endblock %}
+{% block page_title %}{{ 'Edit Product' if product else 'New Product' }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>{{ 'Edit Product' if product else 'Add New Product' }}</h1>
+  <a href="{{ url_for('products') }}" class="btn btn-outline">← Back</a>
+</div>
+
+<div style="max-width:560px;">
+  <div class="card">
+    <div class="card-body">
+      <form method="POST">
+        <div class="form-group">
+          <label class="form-label">Product Name *</label>
+          <input type="text" name="name" class="form-control"
+                 value="{{ product.name if product else '' }}" required placeholder="e.g. Widget A"/>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">SKU</label>
+            <input type="text" name="sku" class="form-control"
+                   value="{{ product.sku if product else '' }}" placeholder="Optional"/>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Category</label>
+            <input type="text" name="category" class="form-control"
+                   value="{{ product.category if product else 'General' }}" placeholder="e.g. Electronics"/>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Unit Price</label>
+            <input type="number" name="unit_price" class="form-control"
+                   value="{{ product.unit_price if product else 0 }}" min="0" step="any"/>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Unit</label>
+            <select name="unit" class="form-control">
+              {% for u in ['pcs','kg','box','set','ltr','mtr','doz'] %}
+              <option value="{{ u }}" {% if product and product.unit == u %}selected{% endif %}>{{ u }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+        {% if product %}
+        <div class="form-group">
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+            <input type="checkbox" name="is_active" {% if product.is_active %}checked{% endif %}/>
+            Active (visible in sales form)
+          </label>
+        </div>
+        {% endif %}
+        <div style="display:flex;gap:10px;">
+          <button type="submit" class="btn btn-primary">
+            💾 {{ 'Update' if product else 'Add Product' }}
+          </button>
+          <a href="{{ url_for('products') }}" class="btn btn-outline">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

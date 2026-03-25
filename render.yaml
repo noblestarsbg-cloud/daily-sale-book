@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: daily-sale-book
+    env: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app --bind 0.0.0.0:$PORT
+    envVars:
+      - key: FLASK_ENV
+        value: production
+      - key: FLASK_APP
+        value: app
+      - key: SECRET_KEY
+        generateValue: true
+
+databases:
+  - name: daily-sale-book-db
+    plan: free
+    databaseName: salesbook
+    user: salesbook_user

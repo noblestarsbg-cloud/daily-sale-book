@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — Daily Sale Record Book{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>Good day, {{ current_user.full_name.split()[0] }}! 👋</h1>
+  <div class="actions">
+    <a href="{{ url_for('sale_new') }}" class="btn btn-primary">➕ New Sale</a>
+    {% if not work_report_today %}
+    <a href="{{ url_for('work_report_new') }}" class="btn btn-outline">📝 Submit Work Report</a>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Stats -->
+<div class="stats-grid">
+  <div class="stat-card primary">
+    <div class="stat-icon">💰</div>
+    <div class="stat-label">Today's Revenue</div>
+    <div class="stat-value">{{ "{:,.0f}".format(today_revenue) }}</div>
+  </div>
+  <div class="stat-card success">
+    <div class="stat-icon">🧾</div>
+    <div class="stat-label">Today's Sales</div>
+    <div class="stat-value">{{ today_count }}</div>
+  </div>
+  {% if current_user.is_supervisor %}
+  <div class="stat-card warning">
+    <div class="stat-icon">⏳</div>
+    <div class="stat-label">Pending Approvals</div>
+    <div class="stat-value">{{ pending_approvals }}</div>
+  </div>
+  <div class="stat-card info">
+    <div class="stat-icon">👥</div>
+    <div class="stat-label">Active Staff</div>
+    <div class="stat-value">{{ total_staff }}</div>
+  </div>
+  {% else %}
+  <div class="stat-card info">
+    <div class="stat-icon">📝</div>
+    <div class="stat-label">Work Report Today</div>
+    <div class="stat-value">{{ "✅" if work_report_today else "❌" }}</div>
+  </div>
+  {% endif %}
+</div>
+
+{% if work_report_today %}
+<div class="highlight-box mb-4">
+  <strong>📝 Today's Work Report Submitted</strong> — {{ work_report_today.hours_worked }}h worked.
+  <a href="{{ url_for('work_report_edit', report_id=work_report_today.id) }}" class="btn btn-sm btn-outline" style="margin-left:12px;">Edit</a>
+</div>
+{% endif %}
+
+<!-- Charts row -->
+<div class="grid-2" style="margin-bottom:20px;">
+  <div class="card">
+    <div class="card-header">
+      <h3>Revenue — Last 7 Days</h3>
+    </div>
+    <div class="card-body">
+      <div class="chart-container" style="height:220px;">
+        <canvas id="revenueChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h3>Today's Sales</h3>
+      <a href="{{ url_for('daily_summary') }}" class="btn btn-sm btn-outline">View All</a>
+    </div>
+    <div class="card-body" style="padding:0;">
+      {% if recent_sales %}
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th>Customer</th><th>Items</th><th>Total</th><th>Status</th>
+          </tr></thead>
+          <tbody>
+          {% for sale in recent_sales %}
+          <tr>
+            <td><a href="{{ url_for('sale_detail', sale_id=sale.id) }}">{{ sale.customer_name or '—' }}</a></td>
+            <td>{{ sale.item_count }}</td>
+            <td>{{ "{:,.2f}".format(sale.total) }}</td>
+            <td><span class="badge badge-{{ sale.status }}">{{ sale.status }}</span></td>
+          </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="empty-state">
+        <div class="empty-icon">🧾</div>
+        <p>No sales recorded today.</p>
+        <a href="{{ url_for('sale_new') }}" class="btn btn-primary mt-4">Add First Sale</a>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Quick links -->
+<div class="grid-3">
+  <a href="{{ url_for('analytics') }}" class="card" style="text-decoration:none;padding:20px;display:flex;align-items:center;gap:14px;">
+    <span style="font-size:32px;">📈</span>
+    <div>
+      <div style="font-weight:600;">Analytics</div>
+      <div class="text-muted" style="font-size:12px;">Charts & insights</div>
+    </div>
+  </a>
+  <a href="{{ url_for('monthly_report') }}" class="card" style="text-decoration:none;padding:20px;display:flex;align-items:center;gap:14px;">
+    <span style="font-size:32px;">📅</span>
+    <div>
+      <div style="font-weight:600;">Monthly Report</div>
+      <div class="text-muted" style="font-size:12px;">Export PDF/Excel</div>
+    </div>
+  </a>
+  <a href="{{ url_for('work_reports') }}" class="card" style="text-decoration:none;padding:20px;display:flex;align-items:center;gap:14px;">
+    <span style="font-size:32px;">📝</span>
+    <div>
+      <div style="font-weight:600;">Work Reports</div>
+      <div class="text-muted" style="font-size:12px;">Daily work done</div>
+    </div>
+  </a>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const ctx = document.getElementById('revenueChart');
+if (ctx) {
+  new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: {{ chart_labels|safe }},
+      datasets: [{
+        label: 'Revenue',
+        data: {{ chart_revenues|safe }},
+        backgroundColor: 'rgba(26,86,219,0.7)',
+        borderRadius: 6,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { beginAtZero: true, grid: { color: '#f0f0f0' } },
+        x: { grid: { display: false } }
+      }
+    }
+  });
+}
+</script>
+{% endblock %}

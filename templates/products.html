@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Products — Daily Sale Record Book{% endblock %}
+{% block page_title %}Products{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>Product Catalog</h1>
+  {% if current_user.is_supervisor %}
+  <a href="{{ url_for('product_new') }}" class="btn btn-primary">➕ Add Product</a>
+  {% endif %}
+</div>
+
+<div class="card">
+  <div class="card-body" style="padding:0;">
+    {% if products %}
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th>#</th><th>Name</th><th>SKU</th><th>Category</th>
+          <th>Unit Price</th><th>Unit</th><th>Status</th>
+          {% if current_user.is_supervisor %}<th>Actions</th>{% endif %}
+        </tr></thead>
+        <tbody>
+        {% for p in products %}
+        <tr>
+          <td>{{ p.id }}</td>
+          <td><strong>{{ p.name }}</strong></td>
+          <td><code>{{ p.sku or '—' }}</code></td>
+          <td>{{ p.category }}</td>
+          <td>{{ "{:,.2f}".format(p.unit_price) }}</td>
+          <td>{{ p.unit }}</td>
+          <td>
+            {% if p.is_active %}
+            <span class="badge badge-approved">Active</span>
+            {% else %}
+            <span class="badge badge-rejected">Inactive</span>
+            {% endif %}
+          </td>
+          {% if current_user.is_supervisor %}
+          <td>
+            <a href="{{ url_for('product_edit', pid=p.id) }}" class="btn btn-xs btn-outline">Edit</a>
+          </td>
+          {% endif %}
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <div class="empty-icon">📦</div>
+      <p>No products yet.</p>
+      {% if current_user.is_supervisor %}
+      <a href="{{ url_for('product_new') }}" class="btn btn-primary mt-4">Add First Product</a>
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

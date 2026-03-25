@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}New Cash Transaction — Daily Sale Record Book{% endblock %}
+{% block page_title %}New Cash Transaction{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>Record New Cash Transaction</h1>
+  <a href="{{ url_for('cash_book') }}" class="btn btn-outline">← Back</a>
+</div>
+
+<div style="max-width:560px;">
+  <div class="card">
+    <div class="card-body">
+      <form method="POST">
+        <div class="form-group">
+          <label class="form-label">Transaction Date *</label>
+          <input type="date" name="trans_date" class="form-control" value="{{ today }}" required/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Type *</label>
+          <select name="type" class="form-control" required>
+            <option value="Income">Income (Cash In)</option>
+            <option value="Expense">Expense (Cash Out)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Category *</label>
+          <input type="text" name="category" class="form-control" placeholder="e.g. Sales, Rent, Utilities" required/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Description *</label>
+          <input type="text" name="description" class="form-control" placeholder="What was this for?" required/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Amount *</label>
+          <input type="number" name="amount" class="form-control" min="0.01" step="any" placeholder="0.00" required/>
+        </div>
+        <div style="display:flex;gap:10px;margin-top:10px;">
+          <button type="submit" class="btn btn-primary">💾 Save Transaction</button>
+          <a href="{{ url_for('cash_book') }}" class="btn btn-outline">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

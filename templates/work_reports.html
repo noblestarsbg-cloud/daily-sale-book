@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block title %}Work Reports — Daily Sale Record Book{% endblock %}
+{% block page_title %}Work Reports{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>Daily Work Reports</h1>
+  <div class="actions">
+    <a href="{{ url_for('work_report_new') }}" class="btn btn-primary">✏️ Submit Today's Report</a>
+    <a href="{{ url_for('export_work_reports_excel') }}" class="btn btn-outline">📥 Export Excel</a>
+  </div>
+</div>
+
+<form method="GET" class="filter-bar">
+  <div class="form-group">
+    <label>From Date</label>
+    <input type="date" name="date_from" value="{{ date_from }}"/>
+  </div>
+  <div class="form-group">
+    <label>To Date</label>
+    <input type="date" name="date_to" value="{{ date_to }}"/>
+  </div>
+  <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+  <a href="{{ url_for('work_reports') }}" class="btn btn-outline btn-sm">Clear</a>
+</form>
+
+<div class="card">
+  <div class="card-body" style="padding:0;">
+    {% if reports.items %}
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th>Date</th>
+          {% if current_user.is_supervisor %}<th>Staff</th>{% endif %}
+          <th>Hours</th>
+          <th>Tasks Done</th>
+          <th>Challenges</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr></thead>
+        <tbody>
+        {% for r in reports.items %}
+        <tr>
+          <td>{{ r.report_date.strftime('%d %b %Y') }}</td>
+          {% if current_user.is_supervisor %}<td>{{ r.user.full_name }}</td>{% endif %}
+          <td>{{ r.hours_worked }}h</td>
+          <td style="max-width:200px;">
+            <div style="white-space:pre-wrap;max-height:60px;overflow:hidden;font-size:12px;">{{ r.tasks_done[:120] }}{% if r.tasks_done|length > 120 %}…{% endif %}</div>
+          </td>
+          <td style="max-width:160px;">
+            <div style="font-size:12px;color:var(--text-muted);">{{ r.challenges[:80] if r.challenges else '—' }}{% if r.challenges|length > 80 %}…{% endif %}</div>
+          </td>
+          <td><span class="badge badge-{{ r.status }}">{{ r.status }}</span></td>
+          <td>
+            <a href="{{ url_for('work_report_edit', report_id=r.id) }}" class="btn btn-xs btn-outline">View/Edit</a>
+            {% if current_user.is_supervisor and r.status != 'reviewed' %}
+            <button class="btn btn-xs btn-success" onclick="showReviewModal({{ r.id }})">Review</button>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div style="padding:14px 16px;">
+      <div class="pagination">
+        {% if reports.has_prev %}
+          <a href="{{ url_for('work_reports', page=reports.prev_num, date_from=date_from, date_to=date_to) }}">&laquo; Prev</a>
+        {% endif %}
+        {% for p in reports.iter_pages() %}
+          {% if p %}
+            <a href="{{ url_for('work_reports', page=p, date_from=date_from, date_to=date_to) }}"
+               class="{{ 'active' if p == reports.page }}">{{ p }}</a>
+          {% else %}<span>…</span>{% endif %}
+        {% endfor %}
+        {% if reports.has_next %}
+          <a href="{{ url_for('work_reports', page=reports.next_num, date_from=date_from, date_to=date_to) }}">Next &raquo;</a>
+        {% endif %}
+      </div>
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <div class="empty-icon">📝</div>
+      <p>No work reports found.</p>
+      <a href="{{ url_for('work_report_new') }}" class="btn btn-primary mt-4">Submit Today's Report</a>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Review Modal -->
+<div id="review-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:1000;align-items:center;justify-content:center;">
+  <div style="background:#fff;border-radius:12px;padding:28px;width:420px;max-width:90vw;">
+    <h3 style="margin-bottom:16px;">Review Work Report</h3>
+    <form id="review-form" method="POST">
+      <div class="form-group">
+        <label class="form-label">Review Note (optional)</label>
+        <textarea name="review_note" class="form-control" rows="4" placeholder="Add your feedback..."></textarea>
+      </div>
+      <div style="display:flex;gap:10px;justify-content:flex-end;">
+        <button type="button" class="btn btn-outline" onclick="closeReviewModal()">Cancel</button>
+        <button type="submit" class="btn btn-success">✅ Mark Reviewed</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function showReviewModal(reportId) {
+  document.getElementById('review-form').action = '/work-reports/' + reportId + '/review';
+  const modal = document.getElementById('review-modal');
+  modal.style.display = 'flex';
+}
+function closeReviewModal() {
+  document.getElementById('review-modal').style.display = 'none';
+}
+</script>
+{% endblock %}

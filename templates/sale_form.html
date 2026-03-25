@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit' if sale else 'New' }} Sale Record — Daily Sale Record Book{% endblock %}
+{% block page_title %}{{ 'Edit' if sale else 'New' }} Sale Record{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>{{ 'Edit' if sale else 'New' }} Sale Record</h1>
+  <div class="actions">
+    <a href="{{ url_for('sales_list') }}" class="btn btn-outline">← Back to List</a>
+  </div>
+</div>
+
+<form method="POST" class="row" style="display: flex; gap: 20px; flex-wrap: wrap;">
+  <div class="col-md-8" style="flex: 2; min-width: 600px;">
+    <div class="card">
+      <div class="card-header">
+        <h3>Sale Details</h3>
+      </div>
+      <div class="card-body">
+        <div class="form-grid">
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px;">
+            <div class="form-group">
+              <label class="form-label">Sale Date *</label>
+              <input type="date" name="sale_date" class="form-control" value="{{ sale.sale_date if sale else today }}" required/>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Customer Name</label>
+              <input type="text" name="customer_name" class="form-control" value="{{ sale.customer_name if sale else '' }}" placeholder="Enter customer name"/>
+            </div>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px;">
+            <div class="form-group">
+              <label class="form-label">Item / Service *</label>
+              <input type="text" name="item_name" class="form-control" value="{{ sale.item_name if sale else '' }}" placeholder="e.g., Airticket, Hotel" required list="product-list"/>
+              <datalist id="product-list">
+                {% for p in products %}
+                <option value="{{ p.name }}">
+                {% endfor %}
+              </datalist>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Supplied Source *</label>
+              <select name="supplied_source" class="form-control" required>
+                <option value="">-- Select Source --</option>
+                <option value="Go Prime" {% if sale and sale.supplied_source == 'Go Prime' %}selected{% endif %}>Go Prime</option>
+                <option value="Flymya" {% if sale and sale.supplied_source == 'Flymya' %}selected{% endif %}>Flymya</option>
+                <option value="Agoda" {% if sale and sale.supplied_source == 'Agoda' %}selected{% endif %}>Agoda</option>
+                <option value="Lucky Treasure" {% if sale and sale.supplied_source == 'Lucky Treasure' %}selected{% endif %}>Lucky Treasure</option>
+                <option value="Server" {% if sale and sale.supplied_source == 'Server' %}selected{% endif %}>Server</option>
+              </select>
+            </div>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 15px; margin-bottom: 15px;">
+            <div class="form-group">
+              <label class="form-label">Quantity *</label>
+              <input type="number" name="quantity" id="qty" class="form-control" value="{{ sale.quantity if sale else 1 }}" step="any" min="0.01" required/>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Unit Price *</label>
+              <input type="number" name="unit_price" id="price" class="form-control" value="{{ sale.unit_price if sale else 0 }}" step="any" min="0" required/>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Product Cost (Ordinary Price) *</label>
+              <input type="number" name="origin_price" id="origin" class="form-control" value="{{ sale.origin_price if sale else 0 }}" step="any" min="0" required/>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Notes</label>
+            <textarea name="notes" class="form-control" rows="3" placeholder="Additional details...">{{ sale.notes if sale else '' }}</textarea>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-4" style="flex: 1; min-width: 300px;">
+    <div class="card">
+      <div class="card-header">
+        <h3>Summary</h3>
+      </div>
+      <div class="card-body">
+        <div class="form-group">
+          <label class="form-label">Discount</label>
+          <input type="number" name="discount" id="discount" class="form-control" value="{{ sale.discount if sale else 0 }}" step="any" min="0"/>
+        </div>
+
+        <hr/>
+        <div style="display:flex;justify-content:space-between;margin-bottom:8px;">
+          <span>Amount:</span>
+          <strong id="total-amount">0.00</strong>
+        </div>
+        <div style="display:flex;justify-content:space-between;margin-bottom:8px;">
+          <span>Ordinary Amount (Total Cost):</span>
+          <strong id="total-ordinary">0.00</strong>
+        </div>
+        <div style="display:flex;justify-content:space-between;margin-bottom:8px;">
+          <span>Discount:</span>
+          <span id="display-discount">0.00</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;margin-top:12px;font-size:1.2em;color:var(--primary);">
+          <strong>Product Profit (Balance):</strong>
+          <strong id="final-balance">0.00</strong>
+        </div>
+
+        <div style="margin-top:25px;">
+          <button type="submit" class="btn btn-primary" style="width:100%;padding:12px;">
+            {{ 'Update' if sale else 'Save' }} Sale Record
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</form>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const qtyInput = document.getElementById('qty');
+    const priceInput = document.getElementById('price');
+    const originInput = document.getElementById('origin');
+    const discountInput = document.getElementById('discount');
+    
+    const totalAmount = document.getElementById('total-amount');
+    const totalOrdinary = document.getElementById('total-ordinary');
+    const displayDiscount = document.getElementById('display-discount');
+    const finalBalance = document.getElementById('final-balance');
+
+    function calculate() {
+        const qty = parseFloat(qtyInput.value) || 0;
+        const price = parseFloat(priceInput.value) || 0;
+        const origin = parseFloat(originInput.value) || 0;
+        const discount = parseFloat(discountInput.value) || 0;
+
+        const amount = qty * price;
+        const ordinary = qty * origin;
+        const balance = amount - ordinary - discount;
+
+        totalAmount.textContent = amount.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+        totalOrdinary.textContent = ordinary.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+        displayDiscount.textContent = discount.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+        finalBalance.textContent = balance.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+        
+        if (balance < 0) {
+            finalBalance.style.color = 'var(--danger)';
+        } else {
+            finalBalance.style.color = 'var(--success)';
+        }
+    }
+
+    [qtyInput, priceInput, originInput, discountInput].forEach(input => {
+        input.addEventListener('input', calculate);
+    });
+
+    calculate();
+});
+</script>
+{% endblock %}

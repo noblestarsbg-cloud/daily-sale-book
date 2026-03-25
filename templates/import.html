@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Import Data — Daily Sale Record Book{% endblock %}
+{% block page_title %}Import Data from Excel{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>Import Previous Data</h1>
+</div>
+
+<div class="stats-grid" style="margin-bottom:20px;">
+  <div class="stat-card primary">
+    <div class="stat-icon">📊</div>
+    <div class="stat-label">Import Sales</div>
+    <p style="font-size:12px;color:var(--text-muted);margin-top:4px;">
+      Import previous sales records.
+    </p>
+  </div>
+  <div class="stat-card danger">
+    <div class="stat-icon">💸</div>
+    <div class="stat-label">Import Expenses</div>
+    <p style="font-size:12px;color:var(--text-muted);margin-top:4px;">
+      Import previous expense records.
+    </p>
+  </div>
+  <div class="stat-card success">
+    <div class="stat-icon">🏦</div>
+    <div class="stat-label">Import Cash Book</div>
+    <p style="font-size:12px;color:var(--text-muted);margin-top:4px;">
+      Import previous cash transactions.
+    </p>
+  </div>
+</div>
+
+<div class="card" style="max-width:600px;">
+  <div class="card-header">
+    <h3>Upload Excel File</h3>
+  </div>
+  <div class="card-body">
+    <form method="POST" enctype="multipart/form-data">
+      <div class="form-group">
+        <label class="form-label">Import Type *</label>
+        <select name="import_type" class="form-control" required>
+          <option value="sales" {% if request.args.get('type') == 'sales' %}selected{% endif %}>Sales Records</option>
+          <option value="expenses" {% if request.args.get('type') == 'expenses' %}selected{% endif %}>Expense Records</option>
+          <option value="cash" {% if request.args.get('type') == 'cash' %}selected{% endif %}>Cash Book Transactions</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Excel File (.xlsx) *</label>
+        <input type="file" name="file" class="form-control" accept=".xlsx, .xls" required/>
+      </div>
+      <div style="margin-top:20px;">
+        <button type="submit" class="btn btn-primary">📥 Start Import</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="card" style="margin-top:20px;max-width:600px;">
+  <div class="card-header">
+    <h3>Excel Format Requirements</h3>
+  </div>
+  <div class="card-body">
+    <div class="alert alert-info" style="font-size:13px;">
+      <strong>Note:</strong> The first row must be the header. Data starts from the second row.
+    </div>
+    
+    <h4 style="font-size:14px;margin-bottom:8px;">Sales Records Format:</h4>
+    <p style="font-size:12px;color:var(--text-muted);margin-bottom:12px;">
+      Columns: Date (YYYY-MM-DD), Customer Name, Item Name, Quantity, Unit Price, Origin Price (Cost), Supplied Source, Discount, Notes
+    </p>
+    
+    <h4 style="font-size:14px;margin-bottom:8px;">Expense Records Format:</h4>
+    <p style="font-size:12px;color:var(--text-muted);margin-bottom:12px;">
+      Columns: Date (YYYY-MM-DD), Category, Description, Amount, Payment Method
+    </p>
+    
+    <h4 style="font-size:14px;margin-bottom:8px;">Cash Book Format:</h4>
+    <p style="font-size:12px;color:var(--text-muted);">
+      Columns: Date (YYYY-MM-DD), Type (Income/Expense), Category, Description, Amount
+    </p>
+  </div>
+</div>
+{% endblock %}
